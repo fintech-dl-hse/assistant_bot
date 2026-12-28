@@ -1,4 +1,6 @@
 from context import BotContext
+import requests
+
 from data.users import _load_users, _save_users
 from text_format import _send_with_formatting_fallback
 
@@ -129,4 +131,58 @@ def handle_github(ctx: BotContext) -> None:
         chat_id=ctx.chat_id,
         message_thread_id=ctx.message_thread_id,
         text=f"Готово. GitHub привязан: https://github.com/{github_nick}",
+    )
+
+
+def handle_start(ctx: BotContext) -> None:
+    """/start без аргументов — помощь; /start <hash> — привязка уведомлений по ссылке из welcome-репозитория."""
+    link_hash = (ctx.args or "").strip()
+    if not link_hash:
+        from handlers.misc import handle_help
+
+        handle_help(ctx)
+        return
+    if ctx.chat_type != "private":
+        _send_with_formatting_fallback(
+            tg=ctx.tg,
+            chat_id=ctx.chat_id,
+            message_thread_id=ctx.message_thread_id,
+            text="Ссылку для уведомлений нужно открыть в личных сообщениях с ботом.",
+        )
+        return
+    url = ctx.settings.get("telegram_bind_url")
+    if not url:
+        _send_with_formatting_fallback(
+            tg=ctx.tg,
+            chat_id=ctx.chat_id,
+            message_thread_id=ctx.message_thread_id,
+            text="Уведомления пока не настроены: напишите ассистенту курса.",
+        )
+        return
+    try:
+        resp = requests.post(url, json={"hash": link_hash, "chat_id": str(ctx.user_id)}, timeout=30)
+    except requests.RequestException as e:
+        _send_with_formatting_fallback(
+            tg=ctx.tg,
+            chat_id=ctx.chat_id,
+            message_thread_id=ctx.message_thread_id,
+            text=f"Не удалось привязать уведомления ({type(e).__name__}). Попробуйте позже.",
+        )
+        return
+    if resp.status_code == 404:
+        text = "Ссылка не опознана: откройте её заново из своего репозитория welcome."
+    elif resp.status_code != 200:
+        text = f"Не удалось привязать уведомления (код {resp.status_code}). Попробуйте позже."
+    else:
+        data = resp.json()
+        fio = str(data.get("fio") or "").strip()
+        nick = str(data.get("nick") or "").strip()
+        text = "Готово: уведомления об оценках придут сюда."
+        if fio or nick:
+            text += f"\nСтудент: {fio or nick}"
+    _send_with_formatting_fallback(
+        tg=ctx.tg,
+        chat_id=ctx.chat_id,
+        message_thread_id=ctx.message_thread_id,
+        text=text,
     )

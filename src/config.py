@@ -52,6 +52,7 @@ def _load_settings(config_path: str) -> Dict[str, Any]:
       - backup_chat_id: int|null (Telegram chat ID for backups)
       - drive_credentials_path: str|null (путь к JSON ключу service account для Drive)
       - drive_feedback_folder_id: str|null (ID папки Drive с шаблоном формы обратной связи)
+      - telegram_bind_url: str|null (URL функции привязки Telegram по ссылке из welcome-репозитория)
 
     The file is intentionally read on every request.
     """
@@ -62,6 +63,7 @@ def _load_settings(config_path: str) -> Dict[str, Any]:
         "drive_credentials_path": None,
         "drive_feedback_folder_id": None,
         "exam_grades_fn_url": None,
+        "telegram_bind_url": None,
     }
     try:
         path = Path(config_path)
@@ -114,6 +116,11 @@ def _load_settings(config_path: str) -> Dict[str, Any]:
             exam_grades_fn_url = None
         else:
             exam_grades_fn_url = exam_grades_fn_url.strip()
+        telegram_bind_url = data.get("telegram_bind_url")
+        if not isinstance(telegram_bind_url, str) or not telegram_bind_url.strip():
+            telegram_bind_url = None
+        else:
+            telegram_bind_url = telegram_bind_url.strip()
         return {
             "admin_users": admin_users,
             "course_chat_id": course_chat_id,
@@ -121,6 +128,7 @@ def _load_settings(config_path: str) -> Dict[str, Any]:
             "drive_credentials_path": drive_credentials_path,
             "drive_feedback_folder_id": drive_feedback_folder_id,
             "exam_grades_fn_url": exam_grades_fn_url,
+            "telegram_bind_url": telegram_bind_url,
         }
     except Exception:
         logging.getLogger(__name__).warning(
@@ -147,6 +155,7 @@ def _save_settings(config_path: str, settings: Dict[str, Any]) -> None:
         "drive_credentials_path": settings.get("drive_credentials_path"),
         "drive_feedback_folder_id": settings.get("drive_feedback_folder_id"),
         "exam_grades_fn_url": settings.get("exam_grades_fn_url"),
+        "telegram_bind_url": settings.get("telegram_bind_url"),
     }
     raw = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     tmp_path.write_text(raw, encoding="utf-8")

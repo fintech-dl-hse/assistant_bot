@@ -44,10 +44,10 @@ from handlers.exam import (
 )
 from handlers.exam_grades import handle_upload_exam_grades
 from handlers.teach import handle_teach
-from handlers.user import handle_github, handle_me
+from handlers.user import handle_github, handle_me, handle_start
 
 COMMAND_HANDLERS: dict[str, Callable[[BotContext], None]] = {
-    "/start": handle_help,
+    "/start": handle_start,
     "/help": handle_help,
     "/get_chat_id": handle_get_chat_id,
     "/qa": handle_qa,
