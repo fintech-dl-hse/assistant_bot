@@ -9,5 +9,6 @@
   "drive_credentials_path": "google-cloud-service-account-fintech-dl-hse.json",
   "drive_feedback_folder_id": null,
   "exam_grades_fn_url": null,
-  "telegram_bind_url": null
+  "telegram_bind_url": null,
+  "telegram_grades_url": null
 }

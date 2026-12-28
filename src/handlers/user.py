@@ -186,3 +186,88 @@ def handle_start(ctx: BotContext) -> None:
         message_thread_id=ctx.message_thread_id,
         text=text,
     )
+
+
+def _fmt_score(value) -> str:
+    if value is None:
+        return "—"
+    return f"{value:g}"
+
+
+def format_grades(data: dict) -> str:
+    """Ответ /grades: по домашке — итог и откуда он; внизу накоп (сумма закрытых домашек)."""
+    lines: list[str] = []
+    who = str(data.get("fio") or data.get("nick") or "").strip()
+    if who:
+        lines.append(f"{who}, ваши оценки:")
+    else:
+        lines.append("Ваши оценки:")
+    for group, title in (("regular", None), ("bonus", "Бонусные домашки (в накоп не входят):")):
+        items = data.get(group) or []
+        if title:
+            if not items:
+                continue
+            lines.append(title)
+        for hw in items:
+            name = str(hw.get("name") or "")
+            if hw.get("grading") == "autograder":
+                name += " ⚙"
+            if hw.get("open"):
+                lines.append(f"• {name}: ещё сдаётся")
+                continue
+            final = _fmt_score(hw.get("final"))
+            if hw.get("grading") == "autograder":
+                lines.append(f"• {name}: {final} (автогрейдер)")
+            elif hw.get("defence") is not None:
+                lines.append(f"• {name}: {final} (защита, автогрейдер на дедлайне {_fmt_score(hw.get('admission'))})")
+            elif hw.get("admission") is not None:
+                lines.append(f"• {name}: {final} (защиты не было)")
+            else:
+                lines.append(f"• {name}: {final} (нет допуска до дедлайна)")
+    total = data.get("total")
+    if total is not None:
+        lines.append(f"Накоп: {_fmt_score(total)}")
+    return "\n".join(lines)
+
+
+def handle_grades(ctx: BotContext) -> None:
+    """/grades — оценки и накоп студента, привязанного к чату (через /start <hash>)."""
+    if ctx.chat_type != "private":
+        _send_with_formatting_fallback(
+            tg=ctx.tg,
+            chat_id=ctx.chat_id,
+            message_thread_id=ctx.message_thread_id,
+            text="Оценки показываются только в личных сообщениях с ботом.",
+        )
+        return
+    url = ctx.settings.get("telegram_grades_url")
+    if not url:
+        _send_with_formatting_fallback(
+            tg=ctx.tg,
+            chat_id=ctx.chat_id,
+            message_thread_id=ctx.message_thread_id,
+            text="Оценки пока не настроены: напишите ассистенту курса.",
+        )
+        return
+    try:
+        resp = requests.post(url, json={"chat_id": str(ctx.user_id)}, timeout=60)
+    except requests.RequestException as e:
+        _send_with_formatting_fallback(
+            tg=ctx.tg,
+            chat_id=ctx.chat_id,
+            message_thread_id=ctx.message_thread_id,
+            text=f"Не удалось получить оценки ({type(e).__name__}). Попробуйте позже.",
+        )
+        return
+    if resp.status_code == 404:
+        text = "Вы ещё не привязаны к оценкам: откройте ссылкой из своего репозитория welcome."
+    elif resp.status_code != 200:
+        text = f"Не удалось получить оценки (код {resp.status_code}). Попробуйте позже."
+    else:
+        text = format_grades(resp.json())
+    _send_with_formatting_fallback(
+        tg=ctx.tg,
+        chat_id=ctx.chat_id,
+        message_thread_id=ctx.message_thread_id,
+        text=text,
+    )

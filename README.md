@@ -3,6 +3,7 @@
 ## Команды:
 
 * /start <hash> - Привязать уведомления об оценках (ссылка из личного репозитория welcome)
+* /grades - Ваши оценки и накоп (после привязки по /start <hash>)
 * /qa <вопрос> - Отвечает на вопрос, используя в контексте README курса
 * /help - Список доступных команд
 * /get_chat_id - Получить id текущего чата и thread id
@@ -49,7 +50,8 @@ python src/bot.py --config assistant_bot/bot_config.json --pm-log-file assistant
 `welcome` (её выдаёт `gitlab-classroom welcome` в checkhw). Бот передаёт hash и
 chat_id в функцию привязки (`telegram_bind_url` в конфиге, `telegram-bind-tf` в
 checkhw); она находит студента по ростеру и запоминает chat_id. Уведомления
-отправляет облачная функция по таймеру — бот только привязывает.
+отправляет облачная функция по таймеру — бот только привязывает. `/grades` показывает
+оценки и накоп: бот спрашивает `telegram-grades-tf` (`telegram_grades_url` в конфиге).
 
 ## TODO
 - Слинковать github аккаунт

@@ -44,7 +44,7 @@ from handlers.exam import (
 )
 from handlers.exam_grades import handle_upload_exam_grades
 from handlers.teach import handle_teach
-from handlers.user import handle_github, handle_me, handle_start
+from handlers.user import handle_github, handle_grades, handle_me, handle_start
 
 COMMAND_HANDLERS: dict[str, Callable[[BotContext], None]] = {
     "/start": handle_start,
@@ -53,6 +53,7 @@ COMMAND_HANDLERS: dict[str, Callable[[BotContext], None]] = {
     "/qa": handle_qa,
     "/me": handle_me,
     "/github": handle_github,
+    "/grades": handle_grades,
     "/invit": handle_invit,
     "/hw_pin": handle_hw_pin,
     "/hw_invite": handle_hw_invite,
