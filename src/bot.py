@@ -22,6 +22,7 @@ from logging_utils import _log_private_message
 from backup import _create_backup
 from callback_handler import _handle_callback_query
 from handlers import dispatch
+from notify_pull import run_forever as run_notify_pull
 
 
 def _build_context(
@@ -193,6 +194,11 @@ def main(argv: list[str] | None = None) -> None:
     scheduler_thread = threading.Thread(target=run_scheduler, daemon=True)
     scheduler_thread.start()
     logger.info("Backup scheduler thread started")
+
+    # Очередь уведомлений об оценках: облако складывает, бот доставляет (в Telegram из облака хода нет).
+    notifier_thread = threading.Thread(target=run_notify_pull, args=(tg, args.config), daemon=True)
+    notifier_thread.start()
+    logger.info("Notification poller thread started")
 
     offset = 0
     while True:

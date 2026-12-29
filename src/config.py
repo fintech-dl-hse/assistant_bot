@@ -54,6 +54,8 @@ def _load_settings(config_path: str) -> Dict[str, Any]:
       - drive_feedback_folder_id: str|null (ID папки Drive с шаблоном формы обратной связи)
       - telegram_bind_url: str|null (URL функции привязки Telegram по ссылке из welcome-репозитория)
       - telegram_grades_url: str|null (URL функции «оценки и накоп» для /grades)
+      - telegram_queue_url: str|null (GET — очередь уведомлений облака, бот доставляет сам)
+      - telegram_ack_url: str|null (POST — что бот доставил)
 
     The file is intentionally read on every request.
     """
@@ -66,6 +68,8 @@ def _load_settings(config_path: str) -> Dict[str, Any]:
         "exam_grades_fn_url": None,
         "telegram_bind_url": None,
         "telegram_grades_url": None,
+        "telegram_queue_url": None,
+        "telegram_ack_url": None,
     }
     try:
         path = Path(config_path)
@@ -128,6 +132,16 @@ def _load_settings(config_path: str) -> Dict[str, Any]:
             telegram_grades_url = None
         else:
             telegram_grades_url = telegram_grades_url.strip()
+        telegram_queue_url = data.get("telegram_queue_url")
+        if not isinstance(telegram_queue_url, str) or not telegram_queue_url.strip():
+            telegram_queue_url = None
+        else:
+            telegram_queue_url = telegram_queue_url.strip()
+        telegram_ack_url = data.get("telegram_ack_url")
+        if not isinstance(telegram_ack_url, str) or not telegram_ack_url.strip():
+            telegram_ack_url = None
+        else:
+            telegram_ack_url = telegram_ack_url.strip()
         return {
             "admin_users": admin_users,
             "course_chat_id": course_chat_id,
@@ -137,6 +151,8 @@ def _load_settings(config_path: str) -> Dict[str, Any]:
             "exam_grades_fn_url": exam_grades_fn_url,
             "telegram_bind_url": telegram_bind_url,
             "telegram_grades_url": telegram_grades_url,
+            "telegram_queue_url": telegram_queue_url,
+            "telegram_ack_url": telegram_ack_url,
         }
     except Exception:
         logging.getLogger(__name__).warning(
@@ -165,6 +181,8 @@ def _save_settings(config_path: str, settings: Dict[str, Any]) -> None:
         "exam_grades_fn_url": settings.get("exam_grades_fn_url"),
         "telegram_bind_url": settings.get("telegram_bind_url"),
         "telegram_grades_url": settings.get("telegram_grades_url"),
+        "telegram_queue_url": settings.get("telegram_queue_url"),
+        "telegram_ack_url": settings.get("telegram_ack_url"),
     }
     raw = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     tmp_path.write_text(raw, encoding="utf-8")

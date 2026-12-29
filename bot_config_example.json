@@ -10,5 +10,7 @@
   "drive_feedback_folder_id": null,
   "exam_grades_fn_url": null,
   "telegram_bind_url": null,
-  "telegram_grades_url": null
+  "telegram_grades_url": null,
+  "telegram_queue_url": null,
+  "telegram_ack_url": null
 }

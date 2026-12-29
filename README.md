@@ -49,8 +49,10 @@ python src/bot.py --config assistant_bot/bot_config.json --pm-log-file assistant
 Студент открывает ссылку `t.me/<бот>?start=<hash>` из своего репозитория
 `welcome` (её выдаёт `gitlab-classroom welcome` в checkhw). Бот передаёт hash и
 chat_id в функцию привязки (`telegram_bind_url` в конфиге, `telegram-bind-tf` в
-checkhw); она находит студента по ростеру и запоминает chat_id. Уведомления
-отправляет облачная функция по таймеру — бот только привязывает. `/grades` показывает
+checkhw); она находит студента по гостям группы GitLab и запоминает chat_id. Уведомления
+облако складывает в очередь (`telegram_queue_url`), бот опрашивает её каждые 20 секунд и
+отправляет сам (`telegram_ack_url`) — из Yandex Cloud в Telegram хода нет, токен бота облаку не нужен.
+`/grades` показывает
 оценки и накоп: бот спрашивает `telegram-grades-tf` (`telegram_grades_url` в конфиге).
 
 ## TODO
