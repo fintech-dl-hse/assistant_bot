@@ -4,6 +4,7 @@ from typing import Any, Dict
 
 from context import BotContext
 from constants import OPENAI_MODEL
+from handlers.quiz_release import release_if_topic_solved
 from data.quiz import (
     _QUIZ_WIZARD_STATE,
     _append_user_answer,
@@ -203,6 +204,7 @@ def handle_quiz_answer(ctx: BotContext) -> None:
         )
         return
 
+    prev_correct = isinstance(prev, dict) and bool(prev.get("correct"))
     results[qkey] = {"correct": True, "attempts": attempts_now}
     next_quiz_item: Dict[str, Any] | None = None
     for q in quizzes:
@@ -233,6 +235,8 @@ def handle_quiz_answer(ctx: BotContext) -> None:
             message_thread_id=ctx.message_thread_id,
             text="Все квизы уже пройдены. Отличная работа!",
         )
+        if not prev_correct:
+            release_if_topic_solved(ctx, quizzes, results, qkey)
         return
 
     next_qid = str(next_quiz_item.get("id") or "").strip()
@@ -254,6 +258,8 @@ def handle_quiz_answer(ctx: BotContext) -> None:
         message_thread_id=ctx.message_thread_id,
         text=f"Квиз {next_qid}.\n\n{question}",
     )
+    if not prev_correct:
+        release_if_topic_solved(ctx, quizzes, results, qkey)
 
 
 def handle_quiz(ctx: BotContext) -> None:
@@ -317,6 +323,8 @@ def handle_quiz(ctx: BotContext) -> None:
             message_thread_id=ctx.message_thread_id,
             text="Все квизы уже пройдены. Отличная работа!",
         )
+        if not prev_correct:
+            release_if_topic_solved(ctx, quizzes, results, qkey)
         return
 
     qid = str(next_quiz.get("id") or "").strip()

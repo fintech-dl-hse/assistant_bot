@@ -12,5 +12,10 @@
   "telegram_bind_url": null,
   "telegram_grades_url": null,
   "telegram_queue_url": null,
-  "telegram_ack_url": null
+  "telegram_ack_url": null,
+  "telegram_release_url": null,
+  "telegram_release_key": null,
+  "quiz_homeworks": {
+    "01": "mlp"
+  }
 }

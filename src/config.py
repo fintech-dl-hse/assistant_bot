@@ -56,6 +56,9 @@ def _load_settings(config_path: str) -> Dict[str, Any]:
       - telegram_grades_url: str|null (URL функции «оценки и накоп» для /grades)
       - telegram_queue_url: str|null (GET — очередь уведомлений облака, бот доставляет сам)
       - telegram_ack_url: str|null (POST — что бот доставил)
+      - telegram_release_url: str|null (функция выдачи домашки по квизу)
+      - telegram_release_key: str|null (X-Release-Key для неё)
+      - quiz_homeworks: {тема: домашка} — тема решена, репозиторий выдан
 
     The file is intentionally read on every request.
     """
@@ -70,6 +73,9 @@ def _load_settings(config_path: str) -> Dict[str, Any]:
         "telegram_grades_url": None,
         "telegram_queue_url": None,
         "telegram_ack_url": None,
+        "telegram_release_url": None,
+        "telegram_release_key": None,
+        "quiz_homeworks": {},
     }
     try:
         path = Path(config_path)
@@ -142,6 +148,19 @@ def _load_settings(config_path: str) -> Dict[str, Any]:
             telegram_ack_url = None
         else:
             telegram_ack_url = telegram_ack_url.strip()
+        telegram_release_url = data.get("telegram_release_url")
+        if not isinstance(telegram_release_url, str) or not telegram_release_url.strip():
+            telegram_release_url = None
+        else:
+            telegram_release_url = telegram_release_url.strip()
+        telegram_release_key = data.get("telegram_release_key")
+        if not isinstance(telegram_release_key, str) or not telegram_release_key.strip():
+            telegram_release_key = None
+        else:
+            telegram_release_key = telegram_release_key.strip()
+        quiz_homeworks = {str(k).strip(): str(v).strip().removeprefix("hw-")
+                         for k, v in (data.get("quiz_homeworks") or {}).items() if str(k).strip() and str(v).strip()} \
+            if isinstance(data.get("quiz_homeworks"), dict) else {}
         return {
             "admin_users": admin_users,
             "course_chat_id": course_chat_id,
@@ -153,6 +172,9 @@ def _load_settings(config_path: str) -> Dict[str, Any]:
             "telegram_grades_url": telegram_grades_url,
             "telegram_queue_url": telegram_queue_url,
             "telegram_ack_url": telegram_ack_url,
+            "telegram_release_url": telegram_release_url,
+            "telegram_release_key": telegram_release_key,
+            "quiz_homeworks": quiz_homeworks,
         }
     except Exception:
         logging.getLogger(__name__).warning(
@@ -183,6 +205,9 @@ def _save_settings(config_path: str, settings: Dict[str, Any]) -> None:
         "telegram_grades_url": settings.get("telegram_grades_url"),
         "telegram_queue_url": settings.get("telegram_queue_url"),
         "telegram_ack_url": settings.get("telegram_ack_url"),
+        "telegram_release_url": settings.get("telegram_release_url"),
+        "telegram_release_key": settings.get("telegram_release_key"),
+        "quiz_homeworks": settings.get("quiz_homeworks") or {},
     }
     raw = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     tmp_path.write_text(raw, encoding="utf-8")
